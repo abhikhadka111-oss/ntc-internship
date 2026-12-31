@@ -1,0 +1,48 @@
+enable
+configure terminal
+! BR1SW - 2960-24TT switch
+! Bank network lab, rebuilt December 2026. Replace every <PLACEHOLDER> before use.
+hostname BR1-SW
+no ip domain-lookup
+enable secret <ENABLE_SECRET>
+username admin secret <ADMIN_SECRET>
+! --- VLANs ---
+vlan 10
+ name CUSTOMER_SERVICE
+ exit
+vlan 20
+ name FINANCE
+ exit
+vlan 30
+ name IT
+ exit
+! --- Access ports ---
+interface fastEthernet0/1
+ switchport mode access
+ switchport access vlan 10
+ exit
+interface fastEthernet0/2
+ switchport mode access
+ switchport access vlan 20
+ exit
+! --- Trunk ---
+interface gigabitEthernet0/1
+ switchport mode trunk
+ exit
+! --- Management address ---
+interface vlan 30
+ ip address 192.168.20.50 255.255.255.248
+ no shutdown
+ exit
+ip default-gateway 192.168.20.49
+! --- SSH-only remote access. The key is made last on purpose ---
+line vty 0 4
+ login local
+ transport input ssh
+ exit
+ip domain-name bank.local
+crypto key generate rsa
+1024
+ip ssh version 2
+end
+write memory

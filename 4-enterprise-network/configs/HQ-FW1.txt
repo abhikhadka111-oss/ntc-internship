@@ -1,0 +1,121 @@
+ASA Version 9.6(1)
+!
+hostname HQ-FW1
+names
+!
+interface GigabitEthernet1/1
+ nameif outside
+ security-level 0
+ ip address 203.0.113.2 255.255.255.240
+!
+interface GigabitEthernet1/2
+ nameif inside
+ security-level 100
+ ip address 10.10.252.2 255.255.255.252
+!
+interface GigabitEthernet1/3
+ nameif dmz1
+ security-level 50
+ ip address 10.10.0.225 255.255.255.240
+!
+interface GigabitEthernet1/4
+ no nameif
+ no security-level
+ no ip address
+ shutdown
+!
+interface GigabitEthernet1/5
+ no nameif
+ no security-level
+ no ip address
+ shutdown
+!
+interface GigabitEthernet1/6
+ no nameif
+ no security-level
+ no ip address
+ shutdown
+!
+interface GigabitEthernet1/7
+ no nameif
+ no security-level
+ no ip address
+ shutdown
+!
+interface GigabitEthernet1/8
+ no nameif
+ no security-level
+ no ip address
+ shutdown
+!
+interface Management1/1
+ management-only
+ no nameif
+ no security-level
+ no ip address
+ shutdown
+!
+object network BRANCH_A_VLAN10
+ subnet 10.20.10.0 255.255.255.240
+object network BRANCH_A_VLAN20
+ subnet 10.20.20.0 255.255.255.224
+object network BRANCH_A_VLAN50
+ subnet 10.20.50.0 255.255.255.240
+object network HQ-LAN-PAT-FW1
+ subnet 10.10.0.0 255.255.0.0
+!
+route outside 0.0.0.0 0.0.0.0 203.0.113.1 1
+route inside 10.10.0.0 255.255.0.0 10.10.252.1 1
+!
+access-list INSIDE_TO_DMZ1 extended permit tcp 10.10.0.0 255.255.0.0 host 10.10.0.226 eq www
+access-list INSIDE_TO_DMZ1 extended permit tcp 10.10.0.0 255.255.0.0 host 10.10.0.226 eq 443
+access-list INSIDE_TO_DMZ1 extended permit tcp 10.10.0.0 255.255.0.0 any eq www
+access-list INSIDE_TO_DMZ1 extended permit tcp 10.10.0.0 255.255.0.0 any eq 443
+access-list INSIDE_TO_DMZ1 extended permit udp 10.10.0.0 255.255.0.0 any eq domain
+access-list INSIDE_TO_DMZ1 extended permit tcp 10.10.0.0 255.255.0.0 any eq domain
+access-list INSIDE_TO_DMZ1 extended permit icmp 10.10.0.0 255.255.0.0 any
+access-list INSIDE_TO_DMZ1 extended permit ip 10.10.0.0 255.255.0.0 10.20.10.0 255.255.255.240
+access-list INSIDE_TO_DMZ1 extended permit ip 10.10.0.0 255.255.0.0 10.20.20.0 255.255.255.224
+access-list INSIDE_TO_DMZ1 extended permit ip 10.10.0.0 255.255.0.0 10.20.50.0 255.255.255.240
+access-list DMZ1_RETURN extended permit tcp host 10.10.0.226 eq www 10.10.0.0 255.255.0.0
+access-list DMZ1_RETURN extended permit tcp host 10.10.0.226 eq 443 10.10.0.0 255.255.0.0
+access-list HQ_BRANCH_A_VPN_ACL extended permit ip 10.10.0.0 255.255.0.0 10.20.10.0 255.255.255.240
+access-list HQ_BRANCH_A_VPN_ACL extended permit ip 10.10.0.0 255.255.0.0 10.20.20.0 255.255.255.224
+access-list HQ_BRANCH_A_VPN_ACL extended permit ip 10.10.0.0 255.255.0.0 10.20.50.0 255.255.255.240
+!
+access-group DMZ1_RETURN in interface dmz1
+access-group INSIDE_TO_DMZ1 in interface inside
+!
+class-map inspection_default
+ match default-inspection-traffic
+!
+policy-map type inspect dns preset_dns_map
+ parameters
+  message-length maximum 512
+policy-map global_policy
+ class inspection_default
+  inspect dns preset_dns_map
+  inspect ftp 
+  inspect icmp 
+  inspect tftp 
+!
+service-policy global_policy global
+!
+telnet timeout 5
+ssh timeout 5
+!
+crypto ipsec ikev1 transform-set HQ_BRANCH_A_TS esp-aes esp-sha-hmac
+!
+crypto map HQ_BRANCH_A_MAP 10 match address HQ_BRANCH_A_VPN_ACL
+crypto map HQ_BRANCH_A_MAP 10 set peer 198.51.100.10 
+crypto map HQ_BRANCH_A_MAP 10 set ikev1 transform-set HQ_BRANCH_A_TS 
+crypto map HQ_BRANCH_A_MAP interface outside
+crypto ikev1 enable outside
+crypto ikev1 policy 10
+ encr aes
+ authentication pre-share
+ group 2
+!
+tunnel-group 198.51.100.10 type ipsec-l2l
+tunnel-group 198.51.100.10 ipsec-attributes
+ ikev1 pre-shared-key <SHARED_KEY>

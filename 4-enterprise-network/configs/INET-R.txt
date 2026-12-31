@@ -1,0 +1,64 @@
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+no service password-encryption
+!
+hostname INET-R
+!
+ip cef
+no ipv6 cef
+!
+license udi pid CISCO2911/K9 sn FTX1524WJOZ-
+!
+spanning-tree mode pvst
+!
+interface Loopback0
+ description INTERNET-TEST-LOOPBACK
+ ip address 198.18.0.1 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description TO-ISP1
+ ip address 192.0.2.6 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ description TO-ISP2
+ ip address 198.51.100.5 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/2
+ description TO-ISP-TRANSIT-SW-BRANCHES
+ ip address 203.0.113.17 255.255.255.248
+ duplex auto
+ speed auto
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+ip classless
+ip route 203.0.113.0 255.255.255.240 192.0.2.5 
+ip route 198.51.100.0 255.255.255.252 198.51.100.6 
+ip route 10.20.10.0 255.255.255.240 203.0.113.18 
+ip route 10.20.20.0 255.255.255.224 203.0.113.18 
+ip route 10.20.50.0 255.255.255.240 203.0.113.18 
+ip route 198.51.100.8 255.255.255.252 203.0.113.18 
+ip route 10.10.0.0 255.255.0.0 192.0.2.5 
+ip route 10.30.10.0 255.255.255.240 203.0.113.19 
+ip route 10.30.20.0 255.255.255.224 203.0.113.19 
+ip route 10.30.50.0 255.255.255.240 203.0.113.19 
+ip route 198.51.100.12 255.255.255.252 203.0.113.19 
+!
+ip flow-export version 9
+!
+line con 0
+!
+line aux 0
+!
+line vty 0 4
+ login
+!
+end

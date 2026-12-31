@@ -1,0 +1,100 @@
+ASA Version 9.6(1)
+!
+hostname BR-A-FW1
+names
+!
+interface GigabitEthernet1/1
+ nameif outside
+ security-level 0
+ ip address 198.51.100.10 255.255.255.252
+!
+interface GigabitEthernet1/2
+ nameif inside
+ security-level 100
+ ip address 10.21.253.2 255.255.255.252
+!
+interface GigabitEthernet1/3
+ no nameif
+ no security-level
+ no ip address
+ shutdown
+!
+interface GigabitEthernet1/4
+ no nameif
+ no security-level
+ no ip address
+ shutdown
+!
+interface GigabitEthernet1/5
+ no nameif
+ no security-level
+ no ip address
+ shutdown
+!
+interface GigabitEthernet1/6
+ no nameif
+ no security-level
+ no ip address
+ shutdown
+!
+interface GigabitEthernet1/7
+ no nameif
+ no security-level
+ no ip address
+ shutdown
+!
+interface GigabitEthernet1/8
+ no nameif
+ no security-level
+ no ip address
+ shutdown
+!
+interface Management1/1
+ management-only
+ no nameif
+ no security-level
+ no ip address
+ shutdown
+!
+route inside 10.20.10.0 255.255.255.240 10.21.253.1 1
+route inside 10.20.20.0 255.255.255.224 10.21.253.1 1
+route inside 10.20.50.0 255.255.255.240 10.21.253.1 1
+route outside 0.0.0.0 0.0.0.0 198.51.100.9 1
+!
+access-list BRANCH_A_VPN_ACL extended permit ip 10.20.10.0 255.255.255.240 10.10.0.0 255.255.0.0
+access-list BRANCH_A_VPN_ACL extended permit ip 10.20.20.0 255.255.255.224 10.10.0.0 255.255.0.0
+access-list BRANCH_A_VPN_ACL extended permit ip 10.20.50.0 255.255.255.240 10.10.0.0 255.255.0.0
+!
+class-map inspection_default
+ match default-inspection-traffic
+!
+policy-map type inspect dns preset_dns_map
+ parameters
+  message-length maximum 512
+policy-map global_policy
+ class inspection_default
+  inspect dns preset_dns_map
+  inspect ftp 
+  inspect icmp 
+  inspect tftp 
+!
+service-policy global_policy global
+!
+telnet timeout 5
+ssh timeout 5
+!
+crypto ipsec ikev1 transform-set BRANCH_A_TS esp-aes esp-sha-hmac
+!
+crypto map BRANCH_A_MAP 10 match address BRANCH_A_VPN_ACL
+crypto map BRANCH_A_MAP 10 set peer 203.0.113.2 
+crypto map BRANCH_A_MAP 10 set ikev1 transform-set BRANCH_A_TS 
+crypto map BRANCH_A_MAP interface outside
+crypto ikev1 enable outside
+crypto ikev1 policy 10
+ encr aes
+ authentication pre-share
+ group 2
+!
+tunnel-group 203.0.113.2 type ipsec-l2l
+tunnel-group 203.0.113.2 ipsec-attributes
+ ikev1 pre-shared-key <SHARED_KEY>

@@ -1,0 +1,121 @@
+!
+version 12.2(37)SE1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+no service password-encryption
+!
+hostname BR-A-DIST1
+!
+no profinet
+!
+ip routing
+!
+spanning-tree mode pvst
+!
+interface FastEthernet0/1
+ description BR-A-AAA
+ switchport access vlan 50
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/2
+ description BR-A-MAIL
+ switchport access vlan 50
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/3
+ description BR-A-DHCP-DNS
+ switchport access vlan 50
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/4
+!
+interface FastEthernet0/5
+!
+interface FastEthernet0/6
+!
+interface FastEthernet0/7
+!
+interface FastEthernet0/8
+!
+interface FastEthernet0/9
+!
+interface FastEthernet0/10
+!
+interface FastEthernet0/11
+!
+interface FastEthernet0/12
+!
+interface FastEthernet0/13
+!
+interface FastEthernet0/14
+!
+interface FastEthernet0/15
+!
+interface FastEthernet0/16
+!
+interface FastEthernet0/17
+!
+interface FastEthernet0/18
+!
+interface FastEthernet0/19
+!
+interface FastEthernet0/20
+!
+interface FastEthernet0/21
+!
+interface FastEthernet0/22
+!
+interface FastEthernet0/23
+!
+interface FastEthernet0/24
+!
+interface GigabitEthernet0/1
+ description ROUTED-LINK-TO-BR-A-CORE1
+ no switchport
+ ip address 10.21.254.2 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/2
+ description TRUNK-TO-BR-A-ACC1-G0/1
+ switchport trunk allowed vlan 10,20,50
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+interface Vlan10
+ description MANAGEMENT-GATEWAY
+ mac-address 000d.bdce.ab01
+ ip address 10.20.10.1 255.255.255.240
+ ip helper-address 10.20.50.12
+!
+interface Vlan20
+ description STAFF-GATEWAY
+ mac-address 000d.bdce.ab02
+ ip address 10.20.20.1 255.255.255.224
+ ip helper-address 10.20.50.12
+!
+interface Vlan50
+ description SERVERS-GATEWAY
+ mac-address 000d.bdce.ab03
+ ip address 10.20.50.1 255.255.255.240
+!
+ip classless
+ip route 0.0.0.0 0.0.0.0 10.21.254.1 
+!
+ip flow-export version 9
+!
+line con 0
+!
+line aux 0
+!
+line vty 0 4
+ login
+!
+end

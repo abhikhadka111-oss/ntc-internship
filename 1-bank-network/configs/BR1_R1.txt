@@ -1,0 +1,74 @@
+enable
+configure terminal
+! BR1_R1 - 2911 router
+! Bank network lab, rebuilt December 2026. Replace every <PLACEHOLDER> before use.
+hostname BR1-R1
+no ip domain-lookup
+enable secret <ENABLE_SECRET>
+username admin secret <ADMIN_SECRET>
+! --- ACL: what Customer Service may not reach ---
+ip access-list extended CS-IN
+ permit tcp any host 192.168.10.114 eq 80
+ permit udp any host 192.168.10.114 eq 53
+ deny ip any 192.168.10.64 0.0.0.31
+ deny ip any 192.168.20.32 0.0.0.15
+ deny ip any 192.168.30.32 0.0.0.15
+ deny ip any 192.168.10.112 0.0.0.15
+ permit ip any any
+ exit
+! --- LAN: router-on-a-stick, one gateway per VLAN ---
+interface gigabitEthernet0/0
+ no shutdown
+ exit
+interface gigabitEthernet0/0.10
+ encapsulation dot1Q 10
+ ip address 192.168.20.1 255.255.255.224
+ ip access-group CS-IN in
+ exit
+interface gigabitEthernet0/0.20
+ encapsulation dot1Q 20
+ ip address 192.168.20.33 255.255.255.240
+ exit
+interface gigabitEthernet0/0.30
+ encapsulation dot1Q 30
+ ip address 192.168.20.49 255.255.255.248
+ exit
+! --- WAN to HQ ---
+interface gigabitEthernet0/1
+ ip address 10.0.0.2 255.255.255.252
+ no shutdown
+ exit
+! --- OSPF ---
+router ospf 1
+ router-id 3.3.3.3
+ network 192.168.20.0 0.0.0.255 area 0
+ network 10.0.0.0 0.0.0.3 area 0
+ exit
+! --- Site-to-site IPsec VPN (needs securityk9 licence first) ---
+access-list 110 permit ip 192.168.20.0 0.0.0.255 192.168.10.0 0.0.0.255
+crypto isakmp policy 10
+ encryption aes 256
+ authentication pre-share
+ group 5
+ exit
+crypto isakmp key <VPN_PRESHARED_KEY> address 10.0.0.1
+crypto ipsec transform-set VPN-SET esp-aes esp-sha-hmac
+crypto map VPN-MAP 10 ipsec-isakmp
+ set peer 10.0.0.1
+ set transform-set VPN-SET
+ match address 110
+ exit
+interface gigabitEthernet0/1
+ crypto map VPN-MAP
+ exit
+! --- SSH-only remote access. The key is made last on purpose ---
+line vty 0 4
+ login local
+ transport input ssh
+ exit
+ip domain-name bank.local
+crypto key generate rsa
+1024
+ip ssh version 2
+end
+write memory

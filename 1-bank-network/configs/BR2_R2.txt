@@ -1,0 +1,57 @@
+enable
+configure terminal
+! BR2_R2 - 2911 router
+! Bank network lab, rebuilt December 2026. Replace every <PLACEHOLDER> before use.
+hostname BR2-R2
+no ip domain-lookup
+enable secret <ENABLE_SECRET>
+username admin secret <ADMIN_SECRET>
+! --- ACL: what Customer Service may not reach ---
+ip access-list extended CS-IN
+ permit tcp any host 192.168.10.114 eq 80
+ permit udp any host 192.168.10.114 eq 53
+ deny ip any 192.168.10.64 0.0.0.31
+ deny ip any 192.168.20.32 0.0.0.15
+ deny ip any 192.168.30.32 0.0.0.15
+ deny ip any 192.168.10.112 0.0.0.15
+ permit ip any any
+ exit
+! --- LAN: router-on-a-stick, one gateway per VLAN ---
+interface gigabitEthernet0/0
+ no shutdown
+ exit
+interface gigabitEthernet0/0.10
+ encapsulation dot1Q 10
+ ip address 192.168.30.1 255.255.255.224
+ ip access-group CS-IN in
+ exit
+interface gigabitEthernet0/0.20
+ encapsulation dot1Q 20
+ ip address 192.168.30.33 255.255.255.240
+ exit
+interface gigabitEthernet0/0.30
+ encapsulation dot1Q 30
+ ip address 192.168.30.49 255.255.255.248
+ exit
+! --- WAN to HQ ---
+interface gigabitEthernet0/1
+ ip address 10.0.0.6 255.255.255.252
+ no shutdown
+ exit
+! --- OSPF ---
+router ospf 1
+ router-id 4.4.4.4
+ network 192.168.30.0 0.0.0.255 area 0
+ network 10.0.0.4 0.0.0.3 area 0
+ exit
+! --- SSH-only remote access. The key is made last on purpose ---
+line vty 0 4
+ login local
+ transport input ssh
+ exit
+ip domain-name bank.local
+crypto key generate rsa
+1024
+ip ssh version 2
+end
+write memory
